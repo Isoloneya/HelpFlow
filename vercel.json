@@ -11,6 +11,7 @@
       "framework": "vite"
     }
   },
+  "crons": [{ "path": "/api/tickets/cron/escalate", "schedule": "*/5 * * * *" }],
   "rewrites": [
     {
       "source": "/api/(.*)",

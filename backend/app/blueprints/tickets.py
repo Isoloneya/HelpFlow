@@ -1,4 +1,7 @@
-from flask import Blueprint, current_app, request, jsonify, send_from_directory
+import secrets
+
+from flask import Blueprint, current_app, request, jsonify
+from app.services.storage import download_file
 from flask_jwt_extended import jwt_required
 
 from app.current_user import get_current_user
@@ -65,6 +68,15 @@ def escalate():
     ), 200
 
 
+@bp.route("/cron/escalate", methods=["GET"])
+def scheduled_escalation():
+    secret = current_app.config.get("CRON_SECRET")
+    if not secret or not secrets.compare_digest(request.headers.get("Authorization", ""), f"Bearer {secret}"):
+        return jsonify({"error": {"code": "UNAUTHORIZED", "message": "Unauthorized"}}), 401
+    overdue, approaching = ticket_service.escalate_overdue_tickets()
+    return jsonify({"escalated_to_urgent": overdue, "bumped_to_high": approaching})
+
+
 @bp.route("/<int:ticket_id>/attachments/<int:attachment_id>", methods=["GET"])
 @jwt_required()
 def download_attachment(ticket_id, attachment_id):
@@ -73,8 +85,6 @@ def download_attachment(ticket_id, attachment_id):
     attachment = next((item for item in ticket.attachments if item.id == attachment_id), None)
     if attachment is None:
         raise NotFoundError("Вкладення не знайдено")
-    return send_from_directory(
-        current_app.config["UPLOAD_FOLDER"],
-        attachment.storage_name,
-        download_name=attachment.filename,
-    )
+    if user.role == UserRole.CLIENT and attachment.comment and attachment.comment.is_internal:
+        raise ForbiddenError("Вкладення внутрішньої нотатки недоступне")
+    return download_file(attachment)

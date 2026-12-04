@@ -21,9 +21,13 @@ def get_database_url():
 class Config:
     SQLALCHEMY_DATABASE_URI = get_database_url()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    JWT_SECRET_KEY = os.environ.get(
-        "JWT_SECRET_KEY", "dev-secret-key-change-me-in-production-please"
-    )
+    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
+    CRON_SECRET = os.environ.get("CRON_SECRET")
+    STORAGE_BACKEND = os.environ.get("STORAGE_BACKEND", "s3" if os.environ.get("VERCEL") else "local")
+    VERCEL = bool(os.environ.get("VERCEL"))
+    S3_BUCKET = os.environ.get("S3_BUCKET")
+    S3_ENDPOINT_URL = os.environ.get("S3_ENDPOINT_URL")
+    S3_REGION = os.environ.get("S3_REGION", "us-east-1")
     CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "http://localhost:5173")
     UPLOAD_FOLDER = UPLOAD_FOLDER
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024

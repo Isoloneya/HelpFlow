@@ -2,7 +2,7 @@ from datetime import timedelta
 import os
 import uuid
 
-from flask import current_app
+from app.services.storage import save_file
 from werkzeug.utils import secure_filename
 
 from sqlalchemy import func, or_
@@ -88,10 +88,8 @@ def create_ticket(client, data, files=None):
     ticket.operators.append(assignee)
     for file, filename in prepared_files:
         storage_name = f"{uuid.uuid4().hex}_{filename}"
-        path = os.path.join(current_app.config["UPLOAD_FOLDER"], storage_name)
-        os.makedirs(current_app.config["UPLOAD_FOLDER"], exist_ok=True)
-        file.save(path)
-        attachment = Attachment(ticket_id=ticket.id, uploader_id=client.id, filename=filename, storage_name=storage_name, content_type=file.mimetype or "application/octet-stream", size=os.path.getsize(path))
+        size = save_file(file, storage_name)
+        attachment = Attachment(ticket_id=ticket.id, uploader_id=client.id, filename=filename, storage_name=storage_name, content_type=file.mimetype or "application/octet-stream", size=size)
         db.session.add(attachment)
     db.session.commit()
     return ticket
@@ -113,7 +111,6 @@ def get_ticket(user, ticket_id):
 
 
 def list_tickets(user, filters=None):
-    escalate_overdue_tickets()
     query = Ticket.query
     filters = filters or {}
 

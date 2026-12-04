@@ -1,7 +1,7 @@
 import os
 import uuid
 
-from flask import current_app
+from app.services.storage import save_file
 from werkzeug.utils import secure_filename
 
 from app.extensions import db
@@ -62,10 +62,7 @@ def create_comment(user, ticket_id, data, files=None):
     db.session.commit()
     for file, filename in prepared_files:
         storage_name = f"{uuid.uuid4().hex}_{filename}"
-        upload_folder = current_app.config["UPLOAD_FOLDER"]
-        os.makedirs(upload_folder, exist_ok=True)
-        path = os.path.join(upload_folder, storage_name)
-        file.save(path)
+        size = save_file(file, storage_name)
         db.session.add(Attachment(
             ticket_id=ticket.id,
             comment_id=comment.id,
@@ -73,7 +70,7 @@ def create_comment(user, ticket_id, data, files=None):
             filename=filename,
             storage_name=storage_name,
             content_type=file.mimetype or "application/octet-stream",
-            size=os.path.getsize(path),
+            size=size,
         ))
     db.session.commit()
     return comment

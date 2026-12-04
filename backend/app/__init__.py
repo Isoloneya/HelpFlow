@@ -13,6 +13,15 @@ def create_app(config_overrides=None):
     if config_overrides:
         app.config.update(config_overrides)
 
+    if not (app.config.get("JWT_SECRET_KEY") or "").strip():
+        raise RuntimeError("JWT_SECRET_KEY must be configured")
+    if app.config["STORAGE_BACKEND"] not in ("local", "s3"):
+        raise RuntimeError("Unsupported STORAGE_BACKEND")
+    if app.config.get("VERCEL") and app.config["STORAGE_BACKEND"] != "s3":
+        raise RuntimeError("Vercel requires S3 storage")
+    if app.config["STORAGE_BACKEND"] == "s3" and not app.config.get("S3_BUCKET"):
+        raise RuntimeError("S3_BUCKET must be configured")
+
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)

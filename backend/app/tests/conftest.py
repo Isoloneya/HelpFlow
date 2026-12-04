@@ -10,6 +10,11 @@ def app():
         {
             "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
             "TESTING": True,
+            "JWT_SECRET_KEY": "test-only-secret-key-not-for-production",
+            "STORAGE_BACKEND": "local",
+            "ALLOW_DEMO_ROLE_REGISTRATION": False,
+            "CRON_SECRET": None,
+            "VERCEL": False,
         }
     )
 
